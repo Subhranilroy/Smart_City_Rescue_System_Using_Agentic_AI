@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Rescue | Emergency Command Center</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+    <!-- Leaflet CSS & JS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+    <style>
+        :root {
+            --primary: #06b6d4;
+            --secondary: #3b82f6;
+            --accent: #f43f5e;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --bg-dark: #020617;
+            --glass-bg: rgba(15, 23, 42, 0.6);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Outfit', sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body {
+            background: var(--bg-dark);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(circle at 0% 0%, rgba(6, 182, 212, 0.15) 0%, transparent 40%),
+                radial-gradient(circle at 100% 100%, rgba(59, 130, 246, 0.15) 0%, transparent 40%);
+            background-attachment: fixed;
+        }
+
+        /* Animated Mesh Background Overlay */
+        .bg-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: -1;
+            opacity: 0.4;
+            background: 
+                radial-gradient(at 27% 71%, hsla(210, 100%, 10%, 1) 0px, transparent 50%),
+                radial-gradient(at 80% 10%, hsla(180, 100%, 5%, 1) 0px, transparent 50%),
+                radial-gradient(at 0% 20%, hsla(240, 100%, 8%, 1) 0px, transparent 50%);
+            filter: blur(100px);
+            animation: meshMove 20s infinite alternate ease-in-out;
+        }
+
+        @keyframes meshMove {
+            0% { transform: scale(1); }
+            100% { transform: scale(1.1) translate(2%, 2%); }
+        }
+
+        /* Navbar Global */
+        .navbar {
+            height: 70px;
+            padding: 0 40px;
+            background: rgba(2, 6, 23, 0.7);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--glass-border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .navbar h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            background: linear-gradient(135deg, #fff 0%, #94a3b8 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .navbar h1::before {
+            content: '⚡';
+            font-size: 1.4rem;
+            filter: drop-shadow(0 0 8px var(--primary));
+        }
+
+        /* Dashboard Core Layout */
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 24px;
+            padding: 24px;
+            flex: 1;
+        }
+
+        @media(min-width: 1200px) {
+            .dashboard { grid-template-columns: 380px 1fr; }
+        }
+
+        /* Premium Glass Card */
+        .card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            box-shadow: 0 10px 40px -10px rgba(0,0,0,0.5);
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card:hover {
+            border-color: rgba(6, 182, 212, 0.3);
+            box-shadow: 0 20px 60px -20px rgba(0,0,0,0.7);
+            transform: translateY(-2px);
+        }
+
+        .card h3 {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 5px;
+        }
+
+        /* Buttons & Controls */
+        .btn {
+            border-radius: 14px;
+            padding: 12px 20px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            border: 1px solid transparent;
+        }
+
+        .btn-outline {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid var(--glass-border);
+            color: #fff;
+        }
+
+        .btn-outline:hover {
+            background: rgba(255,255,255,0.08);
+            border-color: rgba(255,255,255,0.2);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: #fff;
+            border: none;
+            box-shadow: 0 4px 15px rgba(6, 182, 212, 0.2);
+        }
+
+        .btn-primary:hover {
+            box-shadow: 0 8px 25px rgba(6, 182, 212, 0.4);
+            filter: brightness(1.1);
+        }
+
+        /* Map UI Fixes */
+        .map-container {
+            border-radius: 24px;
+            overflow: hidden;
+            border: 1px solid var(--glass-border);
+            position: relative;
+            background: #000;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+        }
+
+        #map { height: 100%; width: 100%; z-index: 1; }
+
+        /* Status Ticker Animation */
+        .ticker {
+            font-size: 0.85rem;
+            color: var(--primary);
+            font-weight: 600;
+            background: rgba(6, 182, 212, 0.1);
+            padding: 6px 16px;
+            border-radius: 100px;
+            border: 1px solid rgba(6, 182, 212, 0.2);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .ticker::before {
+            content: '';
+            width: 8px; height: 8px;
+            background: var(--primary);
+            border-radius: 50%;
+            box-shadow: 0 0 10px var(--primary);
+            animation: blink 2s infinite;
+        }
+
+        @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+        /* Search & Forms */
+        .search-container {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        input {
+            width: 100%;
+            padding: 14px 16px;
+            border-radius: 12px;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: var(--text-main);
+            font-size: 1rem;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.15);
+        }
+
+        /* Status Panel */
+        #status-panel {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 12px;
+            padding: 20px;
+            display: none;
+            flex-direction: column;
+            gap: 15px;
+            border: 1px solid var(--primary);
+            box-shadow: 0 0 20px rgba(6, 182, 212, 0.2);
+        }
+
+        .status-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            padding-bottom: 10px;
+        }
+
+        .status-row:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+
+        .status-label {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .status-value {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #fff;
+        }
+
+        .value-red {
+            color: var(--danger);
+        }
+
+        .value-green {
+            color: var(--success);
+        }
+
+        /* Map */
+        #map {
+            width: 100%;
+            height: calc(100vh - 160px);
+            min-height: 500px;
+            border-radius: 20px;
+            z-index: 1;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.3);
+        }
+
+        .leaflet-popup-content-wrapper,
+        .leaflet-popup-tip {
+            background: rgba(15, 23, 42, 0.95);
+            color: var(--text-main);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            font-family: 'Outfit';
+        }
+    </style>
+
+    <script>
+        let map;
+        let selectedLocation = null;
+        let routeLine;
+        let emergencyMarker;
+        let suggestedHospitalName = "";
+        let heatLayer = null;
+        let heatData = [];
+        let heatVisible = false;
+        let emergencyType = "cardiac"; // Default type
+
+        // 🔑 HEIGIT OpenRouteService API KEY (Kept intact from original code)
+        const API_KEY = "eyJvcmciOiI1YjNjZTM1OTc4NTExMTAwMDFjZjYyNDgiLCJpZCI6IjQ4ODk0ZTE0ZjE3ZDQ0YzRiOTA5NWM4NmZmZmY5Y2RkIiwiaCI6Im11cm11cjY0In0=";
+
+        function initMap() {
+            // Default: Bhubaneswar, Odisha
+            let city = [20.2961, 85.8245];
+
+            map = L.map('map').setView(city, 13);
+
+            // Apply standard bright OpenStreetMap tiles (original look)
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors',
+                maxZoom: 19
+            }).addTo(map);
+
+            loadFacilities();
+
+            // Load past emergency heatmap data on start
+            fetch("/get_heatmap")
+            .then(r => r.json())
+            .then(pts => {
+                heatData = pts;
+                heatLayer = L.heatLayer(heatData, {
+                    radius: 30, blur: 20, maxZoom: 17,
+                    gradient: { 0.4: '#22c55e', 0.6: '#eab308', 0.8: '#ef4444' }
+                });
+            });
+
+            // Click event to trigger emergency dispatch
+            map.on('click', async function (e) {
+                selectedLocation = e.latlng;
+
+                try {
+                    // Instantly reverse-geocode the location to find real-world names
+                    const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${e.latlng.lat}&lon=${e.latlng.lng}`);
+                    const data = await res.json();
+                    if (data && data.address) {
+                        suggestedHospitalName = data.address.hospital || data.address.clinic || data.address.amenity || data.display_name.split(",")[0];
+                    } else { suggestedHospitalName = ""; }
+                } catch (err) { console.warn(err); suggestedHospitalName = ""; }
+
+                // Remove previous emergency marker
+                if (emergencyMarker) map.removeLayer(emergencyMarker);
+
+                // Add emergency marker
+                const alertIcon = L.divIcon({
+                    html: '<div style="background-color: var(--warning); width: 14px; height: 14px; border-radius: 50%; border: 2px solid white; box-shadow: 0 0 15px rgba(234, 179, 8, 1); animation: pulse 1.5s infinite;"></div>',
+                    className: '', iconSize: [18, 18], iconAnchor: [9, 9]
+                });
+
+                emergencyMarker = L.marker(e.latlng, { icon: alertIcon }).addTo(map)
+                    .bindPopup("<strong style='color:var(--warning)'>🚨 Emergency Location</strong>").openPopup();
+
+                sendLocation(e.latlng);
+
+                // Log emergency to DB for heatmap history
+                fetch("/log_emergency", {
+                    method: "POST",
+                    headers: {"Content-Type": "application/json"},
+                    body: JSON.stringify({ lat: e.latlng.lat, lng: e.latlng.lng })
+                });
+
+                // Add point live to in-memory heatmap
+                heatData.push([e.latlng.lat, e.latlng.lng, 1.0]);
+                if(heatLayer) heatLayer.setLatLngs(heatData);
+            });
+
+            // Force Leaflet to recalculate bounds after Grid CSS settles
+            setTimeout(() => map.invalidateSize(), 500);
+        }
+
+        // Add a simple pulse animation for the emergency dot
+        const style = document.createElement('style');
+        style.innerHTML = `@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(234, 179, 8, 0.7); } 70% { box-shadow: 0 0 0 15px rgba(234, 179, 8, 0); } 100% { box-shadow: 0 0 0 0 rgba(234, 179, 8, 0); } }`;
+        document.head.appendChild(style);
+
+        // -------- LOAD ALL FACILITIES --------
+        function loadFacilities() {
+            // Load Hospitals
+            fetch("/get_hospitals")
+                .then(res => res.json())
+                .then(data => {
+                    const hospitalIcon = L.divIcon({
+                        html: '<div style="background-color: #22c55e; width: 12px; height: 12px; border-radius: 50%; border: 2px solid white; box-shadow: 0 0 10px #22c55e;"></div>',
+                        className: '', iconSize: [16, 16], iconAnchor: [8, 8]
+                    });
+                    const listContainer = document.getElementById("hospital-list");
+                    if (listContainer) listContainer.innerHTML = "";
+                    data.forEach(h => {
+                        // Display specialties in popup
+                        const specs = h.specialties || "general";
+                        const specIcons = specs.split(',').map(s => {
+                            if(s.trim() === 'cardiac') return '❤️';
+                            if(s.trim() === 'trauma') return '🩹';
+                            if(s.trim() === 'ventilator') return '🫁';
+                            if(s.trim() === 'toxicology') return '☠️';
+                            if(s.trim() === 'neurology') return '🧠';
+                            return '🏥';
+                        }).join(' ');
+
+                        L.marker([parseFloat(h.lat), parseFloat(h.lng)], { icon: hospitalIcon }).addTo(map)
+                            .bindPopup(`<strong style="color:#22c55e">🏥 ${h.name}</strong><br><span style="font-size:0.8rem">${specIcons}</span><br>Medical Facility`);
+                        
+                        if (listContainer) {
+                            const item = document.createElement("div");
+                            item.style.cssText = "padding: 12px; background: rgba(0,0,0,0.2); border-left: 4px solid #22c55e; border-radius: 8px; font-size: 0.9rem; cursor: pointer; transition: background 0.2s; display:flex; flex-direction:column; gap:4px;";
+                            item.innerHTML = `<strong>${h.name}</strong><div style="font-size: 0.75rem; color: #10b981; display:flex; gap:5px; flex-wrap:wrap;">${specIcons}</div>`;
+                            item.onclick = () => map.setView([parseFloat(h.lat), parseFloat(h.lng)], 16);
+                            listContainer.appendChild(item);
+                        }
+                    });
+                });
+
+            // Load Fire Stations
+            fetch("/get_fire_stations")
+                .then(res => res.json())
+                .then(data => {
+                    const fireIcon = L.divIcon({
+                        html: '<div style="background-color: #ef4444; width: 12px; height: 12px; border-radius: 50%; border: 2px solid white; box-shadow: 0 0 10px #ef4444;"></div>',
+                        className: '', iconSize: [16, 16], iconAnchor: [8, 8]
+                    });
+                    data.forEach(h => {
+                        L.marker([parseFloat(h.lat), parseFloat(h.lng)], { icon: fireIcon }).addTo(map)
+                            .bindPopup(`<strong style="color:#ef4444">🚒 ${h.name}</strong><br>Fire & Rescue Station`);
+                    });
+                });
+
+            // Load Police Stations
+            fetch("/get_police_stations")
+                .then(res => res.json())
+                .then(data => {
+                    const policeIcon = L.divIcon({
+                        html: '<div style="background-color: #3b82f6; width: 12px; height: 12px; border-radius: 50%; border: 2px solid white; box-shadow: 0 0 10px #3b82f6;"></div>',
+                        className: '', iconSize: [16, 16], iconAnchor: [8, 8]
+                    });
+                    data.forEach(h => {
+                        L.marker([parseFloat(h.lat), parseFloat(h.lng)], { icon: policeIcon }).addTo(map)
+                            .bindPopup(`<strong style="color:#3b82f6">🚔 ${h.name}</strong><br>Police Precinct`);
+                    });
+                });
+        }
+
+        // -------- SEARCH EXISTING HOSPITAL BY NAME --------
+        function searchHospital() {
+            let name = document.getElementById("search").value;
+            if (!name) return;
+            const btn = document.getElementById("btn-search");
+            btn.innerText = "Searching...";
+
+            fetch("/search_hospital", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ name: name })
+            })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.length > 0) {
+                        map.setView([data[0].lat, data[0].lng], 15);
+                    } else {
+                        alert("Hospital not found!");
+                    }
+                })
+                .catch(e => console.error(e))
+                .finally(() => btn.innerText = "Search Database");
+        }
+
+        // -------- SEARCH MAP ADDRESS (Nominatim) --------
+        async function searchMapLocation() {
+            const query = document.getElementById("address-search").value;
+            if (!query) return;
+            const btn = document.getElementById("btn-addr-search");
+            btn.innerText = "Finding...";
+
+            try {
+                const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(query)}`);
+                const data = await res.json();
+
+                if (data && data.length > 0) {
+                    const lat = parseFloat(data[0].lat);
+                    const lng = parseFloat(data[0].lon);
+                    map.setView([lat, lng], 15);
+                } else {
+                    alert("Location not found.");
+                }
+            } catch (err) {
+                console.error(err);
+            } finally {
+                btn.innerText = "Go to Location";
+            }
+        }
+
+        // -------- REGISTER NEW HOSPITAL (Pending admin approval) --------
+        function registerHospital() {
+            if (!selectedLocation) {
+                alert("Please click on the map first to select the hospital's coordinate location!");
+                return;
+            }
+
+            // Provide the auto-fetched name to the user to confirm or edit
+            let name = prompt("Confirm New Hospital Name:", suggestedHospitalName || "Unknown Medical Center");
+            if (!name) return;
+
+            let capacity = prompt("Enter Total Bed Capacity for this hospital:", "100");
+            if (!capacity) return;
+
+            fetch("/register_hospital", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    name: name,
+                    lat: selectedLocation.lat.toFixed(6),
+                    lng: selectedLocation.lng.toFixed(6),
+                    capacity: parseInt(capacity)
+                })
+            })
+                .then(res => res.json())
+                .then(d => alert("✅ " + d.message))
+                .catch(e => alert("Error registering hospital"));
+        }
+
+        // -------- DRAW ANY ROUTE USING OSRM --------
+        function drawRoute(start, end, isPrimaryAI, label, primaryColor) {
+            const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${start.lng},${start.lat};${end.lng},${end.lat}?overview=full&geometries=geojson&alternatives=true`;
+
+            fetch(osrmUrl)
+                .then(res => res.json())
+                .then(data => {
+                    if (!data.routes || data.routes.length === 0) return;
+
+                    // Draw secondary OSRM routes first so the best routing path is on top
+                    for (let i = data.routes.length - 1; i >= 0; i--) {
+                        let r = data.routes[i];
+                        let latlngs = r.geometry.coordinates.map(c => [c[1], c[0]]);
+                        let isBestOfThisPath = (i === 0);
+
+                        // If it's the primary route to this specific destination
+                        let color = isBestOfThisPath ? primaryColor : '#64748b';
+                        let weight = isBestOfThisPath ? (isPrimaryAI ? 6 : 5) : 3;
+                        let opacity = isBestOfThisPath ? 0.9 : 0.4;
+                        let dashArray = isBestOfThisPath ? '15, 10' : '5, 10';
+
+                        let line = L.polyline(latlngs, {
+                            color: color, weight: weight, opacity: opacity, dashArray: dashArray, lineJoin: 'round'
+                        }).addTo(map);
+
+                        // Attach informative popups
+                        if (isBestOfThisPath) {
+                            line.bindPopup(`<strong style='color:${primaryColor}'>${label}</strong><br>Distance: ${(r.distance / 1000).toFixed(1)} km`).openPopup();
+                            if (isPrimaryAI) {
+                                // Only fit map bounds dramatically if it's the main AI route 
+                                map.fitBounds(line.getBounds(), { padding: [50, 50], animate: true });
+                            }
+                        } else {
+                            line.bindPopup(`<span style='color:var(--text-muted)'>Alternative Street</span>`);
+                        }
+
+                        routeLine.push(line);
+                    }
+
+                    // Restart Animation Sequence safely without stacking
+                    if (window.dashAnimInterval) clearInterval(window.dashAnimInterval);
+                    let dashOffset = 0;
+                    window.dashAnimInterval = setInterval(() => {
+                        dashOffset -= 1;
+                        routeLine.forEach(l => l.setStyle({ dashOffset: dashOffset.toString() }));
+                    }, 40);
+                })
+                .catch(e => console.error("Route drawing failed", e));
+        }
+
+        // -------- AI RECOMMEND --------
+        function sendLocation(loc) {
+
+            // Show loading state in UI panel
+            const panel = document.getElementById("status-panel");
+            panel.style.display = "flex";
+            document.getElementById("stat-type").innerText = "Dispatching...";
+            document.getElementById("stat-hosp").innerText = "Calculating...";
+            document.getElementById("stat-amb").innerText = "Assigning...";
+            document.getElementById("stat-dist").innerText = "---";
+            document.getElementById("stat-eta").innerText = "---";
+
+            fetch("/recommend", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    location: { lat: loc.lat, lng: loc.lng },
+                    emergency_type: emergencyType
+                })
+            })
+                .then(res => res.json())
+                .then(data => {
+                    // Set new inner html status panel element to hold the nearest info if needed
+                    if (!document.getElementById("stat-nearest")) {
+                        const nearestSlot = document.createElement("div");
+                        nearestSlot.id = "stat-nearest";
+                        document.getElementById("status-panel").append(nearestSlot);
+                    }
+
+                    // Update strictly UI Panel with beautiful data
+                    const config = emergencyCategories[currentAgency];
+                    document.getElementById("stat-type").innerText = config.types[emergencyType];
+                    document.getElementById("stat-hosp").innerText = data.hospital;
+                    document.getElementById("stat-amb").innerText = (data.vehicle_type || "🚑") + " " + data.ambulance;
+                    document.getElementById("stat-dist").innerText = data.distance + " km";
+                    document.getElementById("stat-eta").innerText = data.eta + " mins";
+                    
+                    const labelHosp = document.querySelector("#status-panel .status-row:nth-child(2) .status-label");
+                    if(currentAgency === "fire") labelHosp.innerText = "Station";
+                    else if(currentAgency === "police") labelHosp.innerText = "Precinct";
+                    else labelHosp.innerText = "Hospital";
+
+                    const labelVehicle = document.querySelector("#status-panel .status-row:nth-child(3) .status-label");
+                    if(currentAgency === "fire") labelVehicle.innerText = "Firebrigade";
+                    else if(currentAgency === "police") labelVehicle.innerText = "Police Jeep";
+                    else labelVehicle.innerText = "Ambulance";
+
+                    if(data.nearest_status) {
+                        if(!document.getElementById("stat-occ")) {
+                             const occRow = document.createElement("div");
+                             occRow.className = "status-row";
+                             occRow.innerHTML = `<span class="status-label">Bed Occupancy</span><span class="status-value" id="stat-occ">---</span>`;
+                             document.getElementById("status-panel").insertBefore(occRow, document.getElementById("stat-nearest"));
+                        }
+                        const occPer = Math.round((data.load / data.capacity) * 100);
+                        document.getElementById("stat-occ").innerHTML = `<span style="color:${occPer > 85 ? 'var(--danger)' : 'var(--success)'}">${data.load}/${data.capacity} beds (${occPer}%)</span>`;
+                    } else {
+                        if(document.getElementById("stat-occ")) {
+                            document.getElementById("stat-occ").closest('.status-row').remove();
+                        }
+                    }
+
+                    // Completely clear legacy route lines before drawing potentially multiple new connections
+                    if (routeLine) {
+                        if (Array.isArray(routeLine)) { routeLine.forEach(l => map.removeLayer(l)); }
+                        else { map.removeLayer(routeLine); }
+                    }
+                    routeLine = []; // re-initialize array
+
+                    // 1. Draw Priority Route to officially dispatched AI hospital
+                    drawRoute(loc, { lat: data.hospital_lat, lng: data.hospital_lng }, true, "⭐ AI Recommendation", "#3b82f6");
+
+                    // 2. Draw Secondary Route to the absolutely geographically nearest hospital if different from AI prediction!
+                    if (data.hospital !== data.nearest_hospital) {
+                        drawRoute(loc, { lat: data.nearest_lat, lng: data.nearest_lng }, false, "📍 Geographically Nearest", "#22c55e");
+                        document.getElementById("stat-nearest").innerHTML = `<div style="margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.05); font-size:0.85rem; color:var(--text-muted)">Alternative Nearest Facility: <strong style="color:#22c55e">${data.nearest_hospital}</strong> (${data.nearest_distance} km)</div>`;
+                    } else {
+                        document.getElementById("stat-nearest").innerHTML = `<div style="margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.05); font-size:0.85rem; color:var(--text-muted)">AI Selected Hospital is also the geographically nearest facility.</div>`;
+                    }
+
+                    // 3. LIVE VEHICLE TRACKING — moves step-by-step along route!
+                    animateAmbulance(data.ambulance, data.ambulance_lat, data.ambulance_lng, loc, data.eta, data.vehicle_type);
+
+                    // Also draw the static gold routing polyline
+                    const vehicleLabel = (data.vehicle_type || "🚑") + " " + (currentAgency === "fire" ? "Firebrigade" : (currentAgency === "police" ? "Police Jeep" : "Ambulance"));
+                    drawRoute({ lat: data.ambulance_lat, lng: data.ambulance_lng }, loc, false, `${vehicleLabel} ${data.ambulance} Route`, "#eab308");
+                })
+                .catch(e => {
+                    document.getElementById("stat-hosp").innerText = "Error Model AI";
+                    console.error(e);
+                });
+        }
+
+        // -------- LIVE VEHICLE ANIMATION --------
+        function animateAmbulance(vId, startLat, startLng, destination, etaMins, iconType = "🚑") {
+            const vIcon = L.divIcon({
+                html: `<div style="font-size: 26px; filter: drop-shadow(0px 0px 10px rgba(234,179,8,1));">${iconType}</div>`,
+                className: '', iconSize: [30, 30], iconAnchor: [15, 15]
+            });
+
+            // Remove any old vehicle marker
+            if (window.ambMarker) map.removeLayer(window.ambMarker);
+            window.ambMarker = L.marker([parseFloat(startLat), parseFloat(startLng)], { icon: vIcon })
+                .addTo(map)
+                .bindPopup(`<strong style="color:#eab308">${iconType} En-Route: ${vId}</strong>`);
+
+            // Fetch the OSRM route to get all coordinate steps
+            const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${startLng},${startLat};${destination.lng},${destination.lat}?overview=full&geometries=geojson`;
+            fetch(osrmUrl)
+                .then(r => r.json())
+                .then(osrmData => {
+                    if (!osrmData.routes || osrmData.routes.length === 0) return;
+                    const path = osrmData.routes[0].geometry.coordinates.map(c => [c[1], c[0]]);
+
+                    let step = 0;
+                    // Clear previous animation & countdown intervals
+                    if (window.ambAnimInterval) clearInterval(window.ambAnimInterval);
+                    if (window.etaCountdown) clearInterval(window.etaCountdown);
+
+                    // ETA Countdown Timer
+                    let etaSecs = etaMins * 60;
+                    const etaEl = document.getElementById("stat-eta");
+                    window.etaCountdown = setInterval(() => {
+                        etaSecs -= 1;
+                        if (etaSecs <= 0) {
+                            clearInterval(window.etaCountdown);
+                            if (etaEl) etaEl.innerHTML = `<span style="color:#22c55e; font-weight:bold;">🟢 Arrived!</span>`;
+                        } else {
+                            const m = Math.floor(etaSecs / 60);
+                            const s = etaSecs % 60;
+                            if (etaEl) etaEl.innerText = `${m}m ${s}s`;
+                        }
+                    }, 1000);
+
+                    // Step ambulance marker along all route coordinates smoothly
+                    // Step rate tuned so full journey ~ etaMins * 60 seconds
+                    const stepMs = Math.max(200, (etaMins * 60 * 1000) / path.length);
+                    window.ambAnimInterval = setInterval(() => {
+                        if (step >= path.length) {
+                            clearInterval(window.ambAnimInterval);
+                            window.ambMarker.setPopupContent(`<strong style="color:#22c55e">✅ ${vId} Arrived!</strong>`);
+                            return;
+                        }
+                        window.ambMarker.setLatLng(path[step]);
+                        step++;
+                    }, stepMs);
+                })
+                .catch(e => console.warn("Ambulance animation failed:", e));
+        }
+
+        const emergencyCategories = {
+            'medical': {
+                color: '#22c55e',
+                icon: '🚑',
+                types: {
+                    'cardiac': '❤️ Cardiac ICU',
+                    'trauma': '🩹 Trauma Center',
+                    'breathing': '🫁 Ventilator',
+                    'poisoning': '☠️ Toxicology',
+                    'stroke': '🧠 Neurology',
+                    'general': '🏥 Gen Clinic'
+                },
+                hints: {
+                    'cardiac': 'AI will prioritize Cardiac ICU hospitals',
+                    'trauma': 'AI will look for Trauma Level 1 centers',
+                    'breathing': 'AI will check Ventilator availability',
+                    'poisoning': 'AI will lookup Toxicology labs',
+                    'stroke': 'AI will prioritize Stroke/Neuro units',
+                    'general': 'AI will find the nearest General clinic'
+                }
+            },
+            'fire': {
+                color: '#ef4444',
+                icon: '🚒',
+                types: {
+                    'residential': '🏠 Residential',
+                    'industrial': '🏭 Industrial',
+                    'forest': '🌲 Forest/Park',
+                    'electric': '⚡ Electrical',
+                    'gas': '🧪 Gas Leak',
+                    'vehicle': '🚗 Vehicle Fire'
+                },
+                hints: {
+                    'residential': 'AI dispatches local residential response',
+                    'industrial': 'AI alerts heavy-duty industrial units',
+                    'forest': 'AI coordinates with park/forest rangers',
+                    'electric': 'AI notifies electrical safety teams',
+                    'gas': 'AI alerts HAZMAT & Gas specialists',
+                    'vehicle': 'AI dispatches rapid highway response'
+                }
+            },
+            'police': {
+                color: '#3b82f6',
+                icon: '🚔',
+                types: {
+                    'robbery': '🔫 Robbery',
+                    'assault': '👊 Assault',
+                    'theft': '👜 Theft/Loot',
+                    'riots': '👥 Civil Unrest',
+                    'search': '🔍 Missing Person',
+                    'traffic': '🚥 Road Accident'
+                },
+                hints: {
+                    'robbery': 'AI dispatches armed response units',
+                    'assault': 'AI alerts nearest patrol officers',
+                    'theft': 'AI coordinates with local precincts',
+                    'riots': 'AI alerts riot control & backup',
+                    'search': 'AI initiates search & rescue protocol',
+                    'traffic': 'AI dispatches traffic & medical units'
+                }
+            }
+        };
+
+        let currentAgency = 'medical';
+
+        function switchAgency(agency) {
+            currentAgency = agency;
+            const config = emergencyCategories[agency];
+            
+            // Update Tab UI
+            document.querySelectorAll('.agency-tab').forEach(t => {
+                t.style.background = "rgba(255,255,255,0.02)";
+                t.style.borderColor = "rgba(255,255,255,0.1)";
+            });
+            const activeTab = document.getElementById(`tab-${agency}`);
+            activeTab.style.background = config.color + '26';
+            activeTab.style.borderColor = config.color + '66';
+
+            // Update Sub-Grid
+            const grid = document.getElementById('etype-grid');
+            grid.innerHTML = '';
+            
+            Object.keys(config.types).forEach((type, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'etype-btn' + (index === 0 ? ' active-type' : '');
+                btn.innerText = config.types[type];
+                btn.onclick = () => setType(btn, type);
+                
+                // Initial style for non-active
+                btn.style.cssText = "padding:12px 8px; border-radius:12px; border:1px solid rgba(255,255,255,0.05); background:rgba(255,255,255,0.02); color:#fff; cursor:pointer; font-size:0.85rem; transition: all 0.3s;";
+                
+                if(index === 0) {
+                    btn.style.background = config.color + '26';
+                    btn.style.border = `1px solid ${config.color}66`;
+                    setType(btn, type); // Set initial type for this agency
+                }
+                
+                grid.appendChild(btn);
+            });
+        }
+
+        function setType(btn, type) {
+            emergencyType = type;
+            const config = emergencyCategories[currentAgency];
+            
+            // UI Toggle for sub-buttons
+            document.querySelectorAll('.etype-btn').forEach(b => {
+                b.classList.remove('active-type');
+                b.style.background = "rgba(255,255,255,0.02)";
+                b.style.border = "1px solid rgba(255,255,255,0.1)";
+            });
+            
+            btn.classList.add('active-type');
+            btn.style.background = config.color + '26';
+            btn.style.border = `1px solid ${config.color}66`;
+            
+            // Update Hint
+            const hintEl = document.getElementById('etype-hint');
+            hintEl.innerText = config.hints[type];
+            hintEl.style.color = config.color;
+            hintEl.style.background = config.color + '1a';
+            hintEl.style.borderColor = config.color + '33';
+        }
+
+        // -------- TOGGLE HEATMAP LAYER --------
+        function toggleHeatmap() {
+            if (!heatLayer) return;
+            const btn = document.getElementById("heat-btn");
+            if (heatVisible) {
+                map.removeLayer(heatLayer);
+                heatVisible = false;
+                if(btn) { btn.innerText = "🌡️ Show Heatmap"; btn.style.background = "rgba(255,255,255,0.07)"; }
+            } else {
+                heatLayer.addTo(map);
+                heatVisible = true;
+                if(btn) { btn.innerText = "🌡️ Hide Heatmap"; btn.style.background = "rgba(239,68,68,0.25)"; }
+            }
+        }
+    </script>
+</head>
+
+<body onload="initMap(); switchAgency('medical');">
+    <div class="bg-overlay"></div>
+
+    <nav class="navbar">
+        <h1>Smart City Rescue AI Dashboard</h1>
+        <div class="user-controls" style="display: flex; align-items: center; gap: 20px;">
+            <div class="ticker">Bhubaneswar System Live</div>
+            <button id="heat-btn" class="btn btn-outline" onclick="toggleHeatmap()">🌡️ Heatmap</button>
+            <a href="/login" class="btn btn-outline">Admin Access</a>
+        </div>
+    </nav>
+
+    <div class="dashboard">
+        <!-- Left Control Panel -->
+        <div class="control-panel" style="display: flex; flex-direction: column; gap: 24px;">
+
+            <div class="card">
+                <h3><span style="font-size:1.4rem;">🚑</span> Emergency Dispatch</h3>
+                
+                <div class="etype-container">
+                    <label style="color:var(--text-muted); font-size: 0.8rem; font-weight: 700; text-transform:uppercase; letter-spacing:1px; margin-bottom:12px; display:block;">Select Agency</label>
+                    <div class="agency-tabs" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px;">
+                        <button id="tab-medical" class="agency-tab" onclick="switchAgency('medical')" style="padding:14px; border-radius:14px; border:1px solid rgba(255,255,255,0.1); background:rgba(34,197,94,0.15); color:#fff; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:5px; transition: all 0.3s;">
+                            <span style="font-size:1.2rem;">🚑</span>
+                            <span style="font-size:0.75rem; font-weight:700;">MEDICAL</span>
+                        </button>
+                        <button id="tab-fire" class="agency-tab" onclick="switchAgency('fire')" style="padding:14px; border-radius:14px; border:1px solid rgba(255,255,255,0.1); background:rgba(255,255,255,0.02); color:#fff; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:5px; transition: all 0.3s;">
+                            <span style="font-size:1.2rem;">🚒</span>
+                            <span style="font-size:0.75rem; font-weight:700;">FIRE</span>
+                        </button>
+                        <button id="tab-police" class="agency-tab" onclick="switchAgency('police')" style="padding:14px; border-radius:14px; border:1px solid rgba(255,255,255,0.1); background:rgba(255,255,255,0.02); color:#fff; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:5px; transition: all 0.3s;">
+                            <span style="font-size:1.2rem;">🚔</span>
+                            <span style="font-size:0.75rem; font-weight:700;">POLICE</span>
+                        </button>
+                    </div>
+
+                    <label style="color:var(--text-muted); font-size: 0.8rem; font-weight: 700; text-transform:uppercase; letter-spacing:1px; margin-bottom:12px; display:block;">Emergency Type</label>
+                    <div id="etype-grid" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;">
+                        <!-- Dynamically Populated -->
+                    </div>
+                    <div id="etype-hint" style="font-size:0.8rem; color:#22c55e; margin-top:12px; padding: 10px 14px; background: rgba(34,197,94,0.1); border-radius:12px; border: 1px solid rgba(34,197,94,0.2); transition: all 0.3s;">AI will prioritize Cardiac ICU hospitals</div>
+                </div>
+
+                <div id="status-panel" style="margin-top: 10px;">
+                    <div class="status-row">
+                        <span class="status-label">Incident</span>
+                        <span class="status-value" id="stat-type" style="color:var(--warning);">---</span>
+                    </div>
+                    <div class="status-row">
+                        <span class="status-label">Assigned</span>
+                        <span class="status-value" id="stat-hosp" style="color:var(--primary);">---</span>
+                    </div>
+                    <div class="status-row">
+                        <span class="status-label">Ambulance</span>
+                        <span class="status-value" id="stat-amb">---</span>
+                    </div>
+                    <div class="status-row">
+                        <span class="status-label">ETA</span>
+                        <span class="status-value" id="stat-eta" style="color:var(--success);">---</span>
+                    </div>
+                    <div class="status-row" id="stat-dist-row">
+                        <span class="status-label">Distance</span>
+                        <span class="status-value" id="stat-dist">---</span>
+                    </div>
+                    <div id="stat-nearest"></div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3><span style="font-size:1.4rem;">🏛️</span> Facilities</h3>
+                <div class="search-container">
+                    <input id="search" placeholder="Search Hospital DB..." onkeydown="if(event.key === 'Enter') searchHospital()">
+                    <button class="btn btn-primary" onclick="searchHospital()">Search Map</button>
+                </div>
+                
+                <div id="hospital-list" style="max-height: 250px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-right: 5px;">
+                    <div class="empty-state">Loading AI Data...</div>
+                </div>
+            </div>
+
+            <div class="card" style="text-align: center; border-color: rgba(6, 182, 212, 0.2);">
+                <p style="color: var(--text-muted); font-size: 0.85rem;">Hospital missing? Click location on map.</p>
+                <button class="btn btn-outline" style="width: 100%;" onclick="registerHospital()">Register Facility</button>
+            </div>
+        </div>
+
+        <!-- Right Map Display -->
+        <div class="map-container">
+            <div id="map"></div>
+        </div>
+
+    </div>
+
+    <footer style="margin-top: auto; padding: 40px; text-align: center; border-top: 1px solid var(--glass-border); background: rgba(2, 6, 23, 0.7); backdrop-filter: blur(20px);">
+        <p style="font-size: 0.9rem; color: var(--text-muted); line-height: 1.6;">
+            <strong>Smart City Rescue System</strong> using Agentic AI with <br>
+            <span style="color: var(--primary);">Reinforcement Learning</span> • <span style="color: var(--secondary);">Constraint Satisfaction</span> • <span style="color: var(--accent);">Adversarial Search</span> on Real-Time Map Data
+        </p>
+        <p style="margin-top: 15px; font-size: 0.75rem; color: rgba(255,255,255,0.2); text-transform: uppercase; letter-spacing: 2px;">© 2026 ResqAI Mission Intelligence</p>
+    </footer>
+</body>
+</html>

@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Rescue | Mission Login</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #06b6d4;
+            --secondary: #3b82f6;
+            --accent: #f43f5e;
+            --bg-dark: #020617;
+            --glass-bg: rgba(15, 23, 42, 0.7);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Outfit', sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body {
+            background: var(--bg-dark);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+            overflow: hidden;
+            background-image: 
+                radial-gradient(circle at 0% 0%, rgba(6, 182, 212, 0.1) 0%, transparent 40%),
+                radial-gradient(circle at 100% 100%, rgba(59, 130, 246, 0.1) 0%, transparent 40%);
+            background-attachment: fixed;
+        }
+
+        /* Animated Mesh Background Overlay */
+        .bg-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: -1;
+            opacity: 0.4;
+            background: 
+                radial-gradient(at 27% 71%, hsla(210, 100%, 10%, 1) 0px, transparent 50%),
+                radial-gradient(at 80% 10%, hsla(180, 100%, 5%, 1) 0px, transparent 50%),
+                radial-gradient(at 0% 20%, hsla(240, 100%, 8%, 1) 0px, transparent 50%);
+            filter: blur(100px);
+            animation: meshMove 20s infinite alternate ease-in-out;
+        }
+
+        @keyframes meshMove {
+            0% { transform: scale(1); }
+            100% { transform: scale(1.1) translate(2%, 2%); }
+        }
+
+        @keyframes slideUpFade {
+            0% { opacity: 0; transform: translateY(40px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+
+        .container {
+            display: flex;
+            flex-direction: column;
+            max-width: 900px;
+            width: 100%;
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 32px;
+            overflow: hidden;
+            z-index: 2;
+            box-shadow: 0 40px 100px -20px rgba(0, 0, 0, 0.8);
+            animation: slideUpFade 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @media(min-width: 768px) {
+            .container { flex-direction: row; height: 580px; }
+        }
+
+        .info-section {
+            flex: 1.2;
+            padding: 60px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            background: linear-gradient(135deg, rgba(6, 182, 212, 0.05), transparent);
+            position: relative;
+        }
+
+        .info-section h1 {
+            font-size: 3rem;
+            font-weight: 700;
+            margin-bottom: 24px;
+            line-height: 1.1;
+            background: linear-gradient(135deg, #fff 0%, #94a3b8 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .info-section p {
+            font-size: 1.1rem;
+            line-height: 1.7;
+            color: var(--text-muted);
+            margin-bottom: 40px;
+        }
+
+        .features { display: flex; flex-direction: column; gap: 16px; }
+        .feature-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            font-weight: 500;
+        }
+        .feature-icon { color: var(--primary); font-size: 1.2rem; }
+
+        .form-section {
+            flex: 1;
+            padding: 60px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            background: rgba(0, 0, 0, 0.2);
+        }
+
+        .toggle-buttons {
+            display: flex;
+            margin-bottom: 40px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 14px;
+            padding: 5px;
+            border: 1px solid var(--glass-border);
+        }
+
+        .toggle-buttons button {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            background: transparent;
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+            border-radius: 10px;
+            transition: all 0.3s ease;
+        }
+
+        .toggle-buttons button.active {
+            background: rgba(255, 255, 255, 0.08);
+            color: #fff;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+
+        .input-group { margin-bottom: 24px; }
+        .input-group label {
+            display: block;
+            margin-bottom: 10px;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 16px;
+            border-radius: 14px;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--glass-border);
+            color: var(--text-main);
+            font-size: 1rem;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        .input-group input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(6, 182, 212, 0.1);
+        }
+
+        .btn-submit {
+            padding: 16px;
+            border-radius: 14px;
+            border: none;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 10px;
+            box-shadow: 0 10px 25px -5px rgba(6, 182, 212, 0.4);
+        }
+
+        .btn-submit:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 15px 35px -5px rgba(6, 182, 212, 0.6);
+            filter: brightness(1.1);
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-overlay"></div>
+    <div class="container">
+        <!-- Left Side: Project Info -->
+        <div class="info-section">
+            <div style="font-size: 2.5rem; margin-bottom: 20px;">⚡</div>
+            <h1>Smart City<br>Rescue AI</h1>
+            <p style="font-size: 0.8rem; opacity: 0.7; margin-bottom: 20px; font-weight: 600; text-transform: uppercase; letter-spacing: 1.5px;">Agentic AI • RL • CSP • Adversarial</p>
+            <p><strong>Smart City Rescue System</strong> using Agentic AI with Reinforcement Learning, Constraint Satisfaction and Adversarial Search on Real-Time Map Data.</p>
+            <div class="features">
+                <div class="feature-item"><span class="feature-icon">✦</span> AI-Powered Dispatch</div>
+                <div class="feature-item"><span class="feature-icon">✦</span> Live Fleet Monitoring</div>
+                <div class="feature-item"><span class="feature-icon">✦</span> Smart Hospital Routing</div>
+            </div>
+        </div>
+
+        <!-- Right Side: Forms -->
+        <div class="form-section">
+            <div class="toggle-buttons">
+                <button type="button" id="btn-login" class="active" onclick="showForm('login')">Sign In</button>
+                <button type="button" id="btn-register" onclick="showForm('register')">Sign Up</button>
+            </div>
+            
+            <form id="login-form" method="POST" action="/login">
+                <div class="input-group">
+                    <label>Terminal Username</label>
+                    <input type="text" name="username" placeholder="Access ID" required autocomplete="off">
+                </div>
+                <div class="input-group">
+                    <label>Secure Password</label>
+                    <input type="password" name="password" placeholder="••••••••" required>
+                </div>
+                <button type="submit" class="btn-submit">Initialize Session</button>
+            </form>
+
+            <form id="register-form" method="POST" action="/register" style="display: none;">
+                <div class="input-group">
+                    <label>New Username</label>
+                    <input type="text" name="username" placeholder="Choose ID" required autocomplete="off">
+                </div>
+                <div class="input-group">
+                    <label>New Password</label>
+                    <input type="password" name="password" placeholder="Create Secret" required>
+                </div>
+                <button type="submit" class="btn-submit">Create Operator Account</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function showForm(type) {
+            const loginForm = document.getElementById('login-form');
+            const registerForm = document.getElementById('register-form');
+            const btnLogin = document.getElementById('btn-login');
+            const btnRegister = document.getElementById('btn-register');
+
+            if (type === 'login') {
+                loginForm.style.display = 'flex';
+                registerForm.style.display = 'none';
+                btnLogin.classList.add('active');
+                btnRegister.classList.remove('active');
+            } else {
+                loginForm.style.display = 'none';
+                registerForm.style.display = 'flex';
+                btnLogin.classList.remove('active');
+                btnRegister.classList.add('active');
+            }
+        }
+    </script>
+    <footer style="position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%); width: 100%; text-align: center; opacity: 0.5;">
+        <p style="font-size: 0.75rem; color: var(--text-muted); letter-spacing: 1px;">
+            Project: Smart City Rescue System using Agentic AI with RL, CSP & Adversarial Search
+        </p>
+    </footer>
+</body>
+</html>
